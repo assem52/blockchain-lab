@@ -1,0 +1,18 @@
+{
+  "contracts/NaiveVot.sol": {
+    "__sources__": {
+      "contracts/NaiveVot.sol": {
+        "content": "// SPDX-Liscense-Identifier: MIT\npragma solidity ^0.8.24;\n\ncontract NaiveVote {\n    unit[3] public votes;\n    mapping(address => bool) public hasVoted;\n    \n}",
+        "file": "contracts/NaiveVot.sol"
+      }
+    }
+  },
+  "contracts/NaiveVote.sol": {
+    "__sources__": {
+      "contracts/NaiveVote.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\ncontract NaiveVote {\n    uint[3] public votes;\n    mapping(address => bool) public hasVoted;\n\n    function vote(uint choice) external {\n        require(!hasVoted[msg.sender], \"already voted\");\n        require(choice < 3, \"invalid choice\");\n\n        hasVoted[msg.sender] = true;\n        votes[choice] += 1;\n    }\n    \n}",
+        "file": "contracts/NaiveVote.sol"
+      }
+    }
+  }
+}
