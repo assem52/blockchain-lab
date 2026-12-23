@@ -1,121 +1,75 @@
 # Blockchain Voting: Commit–Reveal
 
-A Solidity implementation of two voting contracts demonstrating public voting and commit–reveal voting on the Ethereum Virtual Machine (EVM).
+A Solidity voting exercise implemented in Remix. The project compares a basic public voting contract with a commit–reveal design, then extends the latter with deadline-based phase transitions and forfeited-deposit handling.
 
 ## Contracts
 
 ### NaiveVote
 
-A basic voting contract.
+A basic voting contract where voters submit their choices directly.
 
-- Supports three candidates, identified by indices `0`, `1`, and `2`.
 - Each address can vote once.
-- Rejects invalid candidate indices.
-- Stores vote counts in a public array.
-
-Votes are publicly observable through transaction data and contract state.
+- Votes are immediately visible on-chain.
+- Candidate choices are represented by array indexes.
 
 ### SecretVote
 
-A voting contract implementing a three-phase commit–reveal process.
+Implements commit–reveal voting.
 
-**Commit**
+- Voters submit a hash of their choice and salt during the commit phase.
+- Voters reveal the original choice and salt during the reveal phase.
+- The contract verifies the hash before counting the vote.
+- A deposit is refunded after a successful reveal.
+- The owner advances the voting phases.
 
-- Voters submit a commitment hash.
-- The commitment is calculated using `keccak256(abi.encode(choice, salt))`.
-- Each voter sends a deposit of `1 ether`.
-- Each address can commit once.
+### SecretVoteV2
 
-**Reveal**
+Extends the commit–reveal implementation with deadline enforcement and forfeited-deposit withdrawal.
 
-- Voters submit their original choice and salt.
-- The contract verifies the submitted values against the stored commitment.
-- Valid votes are counted.
-- Successful voters receive their deposits back.
+- Commit and reveal deadlines are stored in the contract.
+- Commitments and reveals are rejected after their respective deadlines.
+- Anyone can call `nextPhase()` once the relevant deadline has passed.
+- Unrevealed deposits become forfeited.
+- The owner can withdraw the forfeited balance once voting has ended.
+- A withdrawal flag prevents repeated withdrawals.
+- State is updated before sending Ether to prevent re-entrant withdrawals.
 
-**Ended**
+## Implementation
 
-- Only the contract owner can advance the voting phase.
-- The winner can be queried after voting ends.
-- No further commits or reveals are accepted.
-
-## Implementation Details
-
-The contracts demonstrate:
-
-- Solidity state variables, mappings, arrays, and enums.
-- Constructors and access control through modifiers.
-- Transaction validation using `require`.
-- Events and transaction logs.
-- Keccak-256 hashing and ABI encoding.
-- ETH transfers using low-level `call`.
-- Transaction atomicity and reentrancy considerations.
-- Iteration over stored vote counts.
-
-## Requirements
-
+- Solidity `^0.8.24`
 - Remix IDE
-- Solidity compiler compatible with `^0.8.24`
 - Remix VM for local deployment and testing
-
-No external dependencies are required.
+- Keccak-256 commitments using `abi.encode(choice, salt)`
 
 ## Running the Contracts
 
-1. Open [Remix IDE](https://remix.ethereum.org/).
-2. Create or open the project workspace.
-3. Add the Solidity files under `contracts/`.
-4. Compile each contract using a compatible Solidity compiler.
-5. Select Remix VM as the deployment environment.
-6. Deploy `NaiveVote` and test its voting restrictions.
-7. Deploy `SecretVote` with a candidate array, for example:
+1. Open the project in Remix.
+2. Select the appropriate Solidity compiler version.
+3. Compile the contract.
+4. Select Remix VM as the deployment environment.
+5. Deploy with at least two candidate names.
+6. Interact with the deployed contract using the generated functions.
 
-   ```solidity
-   ["Ahmed", "Sara", "Omar"]
-   ```
+## Testing
 
-8. Use separate Remix accounts to simulate the owner and voters.
-9. Execute the commit, reveal, and end phases.
-10. Query the winner after the contract reaches the `Ended` phase.
+The contracts were tested in Remix VM using multiple accounts.
 
-## Test Scenario
+The tests covered:
 
-The SecretVote contract was tested with the following inputs:
-
-| Account | Choice | Salt | Result |
-|---|---:|---:|---|
-| Account 2 | 1 | 83749201 | Successful reveal |
-| Account 3 | 1 | 5512093 | Successful reveal |
-| Account 4 | 2 | 777123 | Failed reveal using an incorrect salt |
-
-Expected final result:
-
-- Ahmed: 0 votes
-- Sara: 2 votes
-- Omar: 0 votes
-- Account 2 and Account 3 receive their deposits back.
-- Account 4's deposit remains in the contract.
+- Successful and duplicate voting.
+- Commitments and valid reveals.
+- Rejection of incorrect reveal data.
+- Phase transitions and deadline enforcement.
+- Rejection of commits and reveals after their deadlines.
+- Permissionless phase advancement after deadlines.
+- Rejection of withdrawals by non-owners.
+- Successful withdrawal of forfeited deposits.
+- Rejection of repeated withdrawals.
 
 ## Limitations
 
-- Commit–reveal hides choices only until they are revealed. Revealed votes are publicly observable.
-- Voters who do not reveal lose their deposits.
-- The current implementation has no mechanism to recover unrevealed deposits.
-- The contract uses a fixed deposit of `1 ether`.
-- The owner controls phase transitions and can delay the election indefinitely.
-- Ties are resolved in favor of the candidate with the lowest index.
-- The implementation is intended for educational purposes and has not undergone a security audit.
-
-## Project Structure
-
-```text
-CommitReveal/
-├── contracts/
-│   ├── NaiveVote.sol
-│   └── SecretVote.sol
-└── README.md
-```
-
-## Scope
-
-This project is an educational implementation of Solidity voting contracts. It demonstrates basic contract development, deployment, transaction execution, and commit–reveal mechanics using a local EVM environment.
+- Revealed votes are public on-chain; commit–reveal does not provide permanent ballot secrecy.
+- Voters who fail to reveal forfeit their deposits.
+- In V2, forfeited deposits are transferred to the owner, creating a potential incentive conflict.
+- A safer design could direct forfeited funds to a predefined independent address.
+- The contracts are educational examples and have not been audited for production use.
